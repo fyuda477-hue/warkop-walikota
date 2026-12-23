@@ -199,3 +199,159 @@ class DaluQueueDapur:
             bantu = bantu.next
 
 
+# ==================== MODUL 3B (Dalu) ====================
+class DaluNodeStruk:
+    def __init__(self, nomor, pelanggan, item_head, total, bayar):
+        self.nomor = nomor
+        self.pelanggan = pelanggan
+        self.item_head = item_head
+        self.total = total
+        self.bayar = bayar
+        self.prev = None
+        self.next = None
+
+
+class DaluRiwayatDLL:
+    def __init__(self):
+        self.head = None
+        self.tail = None
+
+    def dalu_tambah_struk(self, nomor, pelanggan, item_head, total, bayar):
+        baru = DaluNodeStruk(nomor, pelanggan, item_head, total, bayar)
+        if self.head is None:
+            self.head = baru
+            self.tail = baru
+        else:
+            baru.prev = self.tail
+            self.tail.next = baru
+            self.tail = baru
+        return baru
+
+    def dalu_cetak_struk(self, struk):
+        print(f"\n--- STRUK #{struk.nomor} | {struk.pelanggan} ---")
+        item = struk.item_head
+        while item is not None:
+            print(f"{item.nama} x{item.jumlah} = {farel_rupiah(item.harga * item.jumlah)}")
+            item = item.next
+        print("Total  :", farel_rupiah(struk.total))
+        print("Bayar  :", farel_rupiah(struk.bayar))
+        print("Kembali:", farel_rupiah(struk.bayar - struk.total))
+
+    def dalu_navigasi(self):
+        if self.head is None:
+            print("Belum ada struk.")
+            return
+        sekarang = self.tail
+        while True:
+            self.dalu_cetak_struk(sekarang)
+            arah = input("[p] sebelumnya, [n] berikutnya, [q] keluar: ").strip().lower()
+            if arah == "q":
+                return
+            elif arah == "p" and sekarang.prev is not None:
+                sekarang = sekarang.prev
+            elif arah == "n" and sekarang.next is not None:
+                sekarang = sekarang.next
+            else:
+                print("Tidak bisa ke arah itu.")
+
+
+# ==================== MODUL 4 (Dalu) ====================
+class DaluNodeUrut:
+    def __init__(self, data):
+        self.data = data
+        self.next = None
+
+
+class DaluSorter:
+    def dalu_sisipkan(self, head, data, harus_di_depan):
+        # Inti Insertion Sort: cari posisi yang tepat, lalu sambung pointer
+        baru = DaluNodeUrut(data)
+        if head is None or harus_di_depan(data, head.data):
+            baru.next = head
+            return baru
+        bantu = head
+        while bantu.next is not None and not harus_di_depan(data, bantu.next.data):
+            bantu = bantu.next
+        baru.next = bantu.next
+        bantu.next = baru
+        return head
+
+    def dalu_nama_lebih_awal(self, a, b):
+        return a.nama.lower() < b.nama.lower()  # A-Z
+
+    def dalu_omzet_lebih_besar(self, a, b):
+        return a.total > b.total  # terbesar dulu
+
+    def dalu_urutkan_menu(self, katalog):
+        hasil = None
+        bantu = katalog.head
+        while bantu is not None:
+            hasil = self.dalu_sisipkan(hasil, bantu, self.dalu_nama_lebih_awal)
+            bantu = bantu.next
+            if bantu is katalog.head:  # hentikan putaran circular
+                break
+        return hasil
+
+    def dalu_urutkan_omzet(self, riwayat):
+        hasil = None
+        bantu = riwayat.head
+        while bantu is not None:
+            hasil = self.dalu_sisipkan(hasil, bantu, self.dalu_omzet_lebih_besar)
+            bantu = bantu.next
+        return hasil
+
+    def dalu_tampilkan_menu_urut(self, katalog):
+        print("\n=== MENU URUT NAMA (A-Z) ===")
+        bantu = self.dalu_urutkan_menu(katalog)
+        while bantu is not None:
+            menu = bantu.data
+            print(f"{menu.kode} | {menu.nama:<25} | {farel_rupiah(menu.harga)} | stok {menu.stok}")
+            bantu = bantu.next
+
+    def dalu_simpan_laporan(self, riwayat, nama_file="laporan_warkop_walikota.txt"):
+        isi = "LAPORAN WARKOP WALIKOTA (Omzet Terbesar)\n" + "=" * 45 + "\n"
+        total_omzet = 0
+        jumlah = 0
+        bantu = self.dalu_urutkan_omzet(riwayat)
+        while bantu is not None:
+            struk = bantu.data
+            jumlah += 1
+            total_omzet += struk.total
+            isi += f"{jumlah}. Struk #{struk.nomor} | {struk.pelanggan} | {farel_rupiah(struk.total)}\n"
+            item = struk.item_head
+            while item is not None:
+                isi += f"     - {item.nama} x{item.jumlah}\n"
+                item = item.next
+            bantu = bantu.next
+        isi += "=" * 45 + "\n"
+        isi += f"Jumlah transaksi: {jumlah}\nTotal omzet: {farel_rupiah(total_omzet)}\n"
+        with open(nama_file, "w", encoding="utf-8") as berkas:
+            berkas.write(isi)
+        print("\n" + isi)
+        print("Laporan disimpan ke", nama_file)
+
+
+# ==================== PROGRAM UTAMA ====================
+def farel_tambah_pesanan(katalog, keranjang):
+    katalog.farel_tampilkan_menu()
+    menu = katalog.farel_cari_menu(farel_input_angka("Kode menu: "))
+    if menu is None:
+        print("Menu tidak ditemukan.")
+        return
+    jumlah = farel_input_angka("Jumlah porsi: ")
+    if katalog.farel_kurangi_stok(menu, jumlah):
+        keranjang.farel_push(menu, jumlah)
+        print("Masuk keranjang.")
+    else:
+        print("Jumlah tidak valid atau stok tidak cukup.")
+
+
+def farel_undo(katalog, keranjang):
+    item = keranjang.farel_pop()
+    if item is None:
+        print("Tidak ada yang bisa di-undo.")
+        return
+    katalog.farel_kembalikan_stok(item.kode, item.jumlah)
+    print(f"Dibatalkan: {item.nama} x{item.jumlah}")
+
+
