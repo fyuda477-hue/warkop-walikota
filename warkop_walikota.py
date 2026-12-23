@@ -80,3 +80,122 @@ class FarelMenuLinkedList:
             node.stok += jumlah
 
 
+# ==================== MODUL 3A (Farel) ====================
+class FarelNodeItem:
+    def __init__(self, kode, nama, kategori, harga, jumlah):
+        self.kode = kode
+        self.nama = nama
+        self.kategori = kategori
+        self.harga = harga
+        self.jumlah = jumlah
+        self.next = None  # menunjuk item di bawahnya
+
+
+class FarelStackPesanan:
+    def __init__(self):
+        self.top = None
+
+    def farel_kosong(self):
+        return self.top is None
+
+    def farel_push(self, menu, jumlah):
+        baru = FarelNodeItem(menu.kode, menu.nama, menu.kategori, menu.harga, jumlah)
+        baru.next = self.top
+        self.top = baru
+
+    def farel_pop(self):
+        if self.farel_kosong():
+            return None
+        keluar = self.top
+        self.top = keluar.next
+        keluar.next = None
+        return keluar
+
+    def farel_total(self):
+        total = 0
+        bantu = self.top
+        while bantu is not None:
+            total += bantu.harga * bantu.jumlah
+            bantu = bantu.next
+        return total
+
+    def farel_tampilkan(self):
+        if self.farel_kosong():
+            print("Keranjang kosong.")
+            return
+        bantu = self.top
+        while bantu is not None:
+            print(f"  {bantu.nama} x{bantu.jumlah} = {farel_rupiah(bantu.harga * bantu.jumlah)}")
+            bantu = bantu.next
+        print("  TOTAL:", farel_rupiah(self.farel_total()))
+
+
+# ==================== MODUL 2 (Dalu) ====================
+class DaluNodeAntrean:
+    def __init__(self, nomor, pelanggan, item_head, total):
+        self.nomor = nomor
+        self.pelanggan = pelanggan
+        self.item_head = item_head
+        self.total = total
+        self.vip = total > 50000  # aturan Kelompok 3
+        self.next = None
+
+
+class DaluQueueDapur:
+    def __init__(self):
+        self.head = None
+        self.tail = None
+
+    def dalu_kosong(self):
+        return self.head is None
+
+    def dalu_enqueue(self, nomor, pelanggan, item_head, total):
+        baru = DaluNodeAntrean(nomor, pelanggan, item_head, total)
+        if self.head is None:
+            self.head = baru
+            self.tail = baru
+        elif not baru.vip:
+            self.tail.next = baru
+            self.tail = baru
+        elif not self.head.vip:
+            baru.next = self.head  # VIP pertama maju ke depan
+            self.head = baru
+        else:
+            # sesama VIP tetap FIFO: sisipkan setelah VIP terakhir
+            bantu = self.head
+            while bantu.next is not None and bantu.next.vip:
+                bantu = bantu.next
+            baru.next = bantu.next
+            bantu.next = baru
+            if baru.next is None:
+                self.tail = baru
+        return baru
+
+    def dalu_dequeue(self):
+        if self.dalu_kosong():
+            return None
+        keluar = self.head
+        self.head = keluar.next
+        if self.head is None:
+            self.tail = None
+        keluar.next = None
+        return keluar
+
+    def dalu_peek(self):
+        return self.head
+
+    def dalu_tampilkan_antrean(self):
+        if self.dalu_kosong():
+            print("Antrean dapur kosong.")
+            return
+        bantu = self.head
+        while bantu is not None:
+            label = "VIP" if bantu.vip else "Reguler"
+            print(f"#{bantu.nomor} {bantu.pelanggan} [{label}] {farel_rupiah(bantu.total)}")
+            item = bantu.item_head
+            while item is not None:
+                print(f"     - {item.nama} x{item.jumlah}")
+                item = item.next
+            bantu = bantu.next
+
+
