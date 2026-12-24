@@ -80,6 +80,56 @@ class FarelMenuLinkedList:
             node.stok += jumlah
 
 
+# ==================== MODUL 3A (Farel) ====================
+class FarelNodeItem:
+    def __init__(self, kode, nama, kategori, harga, jumlah):
+        self.kode = kode
+        self.nama = nama
+        self.kategori = kategori
+        self.harga = harga
+        self.jumlah = jumlah
+        self.next = None  # menunjuk item di bawahnya
+
+
+class FarelStackPesanan:
+    def __init__(self):
+        self.top = None
+
+    def farel_kosong(self):
+        return self.top is None
+
+    def farel_push(self, menu, jumlah):
+        baru = FarelNodeItem(menu.kode, menu.nama, menu.kategori, menu.harga, jumlah)
+        baru.next = self.top
+        self.top = baru
+
+    def farel_pop(self):
+        if self.farel_kosong():
+            return None
+        keluar = self.top
+        self.top = keluar.next
+        keluar.next = None
+        return keluar
+
+    def farel_total(self):
+        total = 0
+        bantu = self.top
+        while bantu is not None:
+            total += bantu.harga * bantu.jumlah
+            bantu = bantu.next
+        return total
+
+    def farel_tampilkan(self):
+        if self.farel_kosong():
+            print("Keranjang kosong.")
+            return
+        bantu = self.top
+        while bantu is not None:
+            print(f"  {bantu.nama} x{bantu.jumlah} = {farel_rupiah(bantu.harga * bantu.jumlah)}")
+            bantu = bantu.next
+        print("  TOTAL:", farel_rupiah(self.farel_total()))
+
+
 # ==================== MODUL 2 (Dalu) ====================
 class DaluNodeAntrean:
     def __init__(self, nomor, pelanggan, item_head, total):
@@ -147,5 +197,61 @@ class DaluQueueDapur:
                 print(f"     - {item.nama} x{item.jumlah}")
                 item = item.next
             bantu = bantu.next
+
+
+# ==================== MODUL 3B (Dalu) ====================
+class DaluNodeStruk:
+    def __init__(self, nomor, pelanggan, item_head, total, bayar):
+        self.nomor = nomor
+        self.pelanggan = pelanggan
+        self.item_head = item_head
+        self.total = total
+        self.bayar = bayar
+        self.prev = None
+        self.next = None
+
+
+class DaluRiwayatDLL:
+    def __init__(self):
+        self.head = None
+        self.tail = None
+
+    def dalu_tambah_struk(self, nomor, pelanggan, item_head, total, bayar):
+        baru = DaluNodeStruk(nomor, pelanggan, item_head, total, bayar)
+        if self.head is None:
+            self.head = baru
+            self.tail = baru
+        else:
+            baru.prev = self.tail
+            self.tail.next = baru
+            self.tail = baru
+        return baru
+
+    def dalu_cetak_struk(self, struk):
+        print(f"\n--- STRUK #{struk.nomor} | {struk.pelanggan} ---")
+        item = struk.item_head
+        while item is not None:
+            print(f"{item.nama} x{item.jumlah} = {farel_rupiah(item.harga * item.jumlah)}")
+            item = item.next
+        print("Total  :", farel_rupiah(struk.total))
+        print("Bayar  :", farel_rupiah(struk.bayar))
+        print("Kembali:", farel_rupiah(struk.bayar - struk.total))
+
+    def dalu_navigasi(self):
+        if self.head is None:
+            print("Belum ada struk.")
+            return
+        sekarang = self.tail
+        while True:
+            self.dalu_cetak_struk(sekarang)
+            arah = input("[p] sebelumnya, [n] berikutnya, [q] keluar: ").strip().lower()
+            if arah == "q":
+                return
+            elif arah == "p" and sekarang.prev is not None:
+                sekarang = sekarang.prev
+            elif arah == "n" and sekarang.next is not None:
+                sekarang = sekarang.next
+            else:
+                print("Tidak bisa ke arah itu.")
 
 
