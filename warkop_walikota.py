@@ -331,3 +331,112 @@ class DaluSorter:
         print("Laporan disimpan ke", nama_file)
 
 
+# ==================== PROGRAM UTAMA ====================
+def farel_tambah_pesanan(katalog, keranjang):
+    katalog.farel_tampilkan_menu()
+    menu = katalog.farel_cari_menu(farel_input_angka("Kode menu: "))
+    if menu is None:
+        print("Menu tidak ditemukan.")
+        return
+    jumlah = farel_input_angka("Jumlah porsi: ")
+    if katalog.farel_kurangi_stok(menu, jumlah):
+        keranjang.farel_push(menu, jumlah)
+        print("Masuk keranjang.")
+    else:
+        print("Jumlah tidak valid atau stok tidak cukup.")
+
+
+def farel_undo(katalog, keranjang):
+    item = keranjang.farel_pop()
+    if item is None:
+        print("Tidak ada yang bisa di-undo.")
+        return
+    katalog.farel_kembalikan_stok(item.kode, item.jumlah)
+    print(f"Dibatalkan: {item.nama} x{item.jumlah}")
+
+
+def dalu_bayar(keranjang, antrean, riwayat, nomor):
+    if keranjang.farel_kosong():
+        print("Keranjang kosong.")
+        return False
+    keranjang.farel_tampilkan()
+    total = keranjang.farel_total()
+    pelanggan = input("Nama pelanggan: ").strip() or "Umum"
+    bayar = farel_input_angka("Uang dibayar (0 = batal bayar): ")
+    if bayar < total:
+        print("Pembayaran batal/kurang. Keranjang masih tersimpan.")
+        return False
+    # Node item dipakai bersama oleh antrean & struk (hanya dibaca)
+    struk = riwayat.dalu_tambah_struk(nomor, pelanggan, keranjang.top, total, bayar)
+    pesanan = antrean.dalu_enqueue(nomor, pelanggan, keranjang.top, total)
+    keranjang.top = None
+    riwayat.dalu_cetak_struk(struk)
+    if pesanan.vip:
+        print("Pesanan masuk jalur VIP!")
+    return True
+
+
+def dalu_main():
+    katalog = FarelMenuLinkedList()
+    katalog.farel_tambah_menu(104, "Kopi Susu Gula Aren", "Minuman", 15000, 10)
+    katalog.farel_tambah_menu(102, "Es Teh Tarik", "Minuman", 12000, 8)
+    katalog.farel_tambah_menu(107, "Pisang Epe Cokelat Keju", "Makanan", 18000, 5)
+    katalog.farel_tambah_menu(101, "Jalangkote (isi 3)", "Makanan", 10000, 12)
+    keranjang = FarelStackPesanan()
+    antrean = DaluQueueDapur()
+    riwayat = DaluRiwayatDLL()
+    sorter = DaluSorter()
+    nomor = 1
+
+    while True:
+        print("\n===== WARKOP WALIKOTA =====")
+        print("1. Katalog menu          6. Proses pesanan (dequeue)")
+        print("2. Menu urut A-Z         7. Lihat antrean dapur")
+        print("3. Tambah item           8. Pesanan terdepan (peek)")
+        print("4. Undo item terakhir    9. Riwayat struk")
+        print("5. Bayar & kirim dapur   0. TUTUP KASIR")
+        pilih = input("Pilih: ").strip()
+
+        if pilih == "1":
+            katalog.farel_tampilkan_menu()
+        elif pilih == "2":
+            sorter.dalu_tampilkan_menu_urut(katalog)
+        elif pilih == "3":
+            farel_tambah_pesanan(katalog, keranjang)
+            keranjang.farel_tampilkan()
+        elif pilih == "4":
+            farel_undo(katalog, keranjang)
+            keranjang.farel_tampilkan()
+        elif pilih == "5":
+            if dalu_bayar(keranjang, antrean, riwayat, nomor):
+                nomor += 1
+        elif pilih == "6":
+            selesai = antrean.dalu_dequeue()
+            if selesai is None:
+                print("Antrean dapur kosong.")
+            else:
+                print(f"Pesanan #{selesai.nomor} ({selesai.pelanggan}) selesai.")
+        elif pilih == "7":
+            antrean.dalu_tampilkan_antrean()
+        elif pilih == "8":
+            depan = antrean.dalu_peek()
+            if depan is None:
+                print("Antrean dapur kosong.")
+            else:
+                print(f"Terdepan: #{depan.nomor} {depan.pelanggan}")
+        elif pilih == "9":
+            riwayat.dalu_navigasi()
+        elif pilih == "0":
+            if not antrean.dalu_kosong() or not keranjang.farel_kosong():
+                print("Masih ada antrean dapur atau keranjang belum dibayar.")
+                if input("Tetap tutup? (y/n): ").strip().lower() != "y":
+                    continue
+            while not keranjang.farel_kosong():
+                farel_undo(katalog, keranjang)
+            sorter.dalu_simpan_laporan(riwayat)
+            break
+        else:
+            print("Pilihan tidak dikenal.")
+
+
+dalu_main()
