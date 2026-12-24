@@ -255,3 +255,79 @@ class DaluRiwayatDLL:
                 print("Tidak bisa ke arah itu.")
 
 
+# ==================== MODUL 4 (Dalu) ====================
+class DaluNodeUrut:
+    def __init__(self, data):
+        self.data = data
+        self.next = None
+
+
+class DaluSorter:
+    def dalu_sisipkan(self, head, data, harus_di_depan):
+        # Inti Insertion Sort: cari posisi yang tepat, lalu sambung pointer
+        baru = DaluNodeUrut(data)
+        if head is None or harus_di_depan(data, head.data):
+            baru.next = head
+            return baru
+        bantu = head
+        while bantu.next is not None and not harus_di_depan(data, bantu.next.data):
+            bantu = bantu.next
+        baru.next = bantu.next
+        bantu.next = baru
+        return head
+
+    def dalu_nama_lebih_awal(self, a, b):
+        return a.nama.lower() < b.nama.lower()  # A-Z
+
+    def dalu_omzet_lebih_besar(self, a, b):
+        return a.total > b.total  # terbesar dulu
+
+    def dalu_urutkan_menu(self, katalog):
+        hasil = None
+        bantu = katalog.head
+        while bantu is not None:
+            hasil = self.dalu_sisipkan(hasil, bantu, self.dalu_nama_lebih_awal)
+            bantu = bantu.next
+            if bantu is katalog.head:  # hentikan putaran circular
+                break
+        return hasil
+
+    def dalu_urutkan_omzet(self, riwayat):
+        hasil = None
+        bantu = riwayat.head
+        while bantu is not None:
+            hasil = self.dalu_sisipkan(hasil, bantu, self.dalu_omzet_lebih_besar)
+            bantu = bantu.next
+        return hasil
+
+    def dalu_tampilkan_menu_urut(self, katalog):
+        print("\n=== MENU URUT NAMA (A-Z) ===")
+        bantu = self.dalu_urutkan_menu(katalog)
+        while bantu is not None:
+            menu = bantu.data
+            print(f"{menu.kode} | {menu.nama:<25} | {farel_rupiah(menu.harga)} | stok {menu.stok}")
+            bantu = bantu.next
+
+    def dalu_simpan_laporan(self, riwayat, nama_file="laporan_warkop_walikota.txt"):
+        isi = "LAPORAN WARKOP WALIKOTA (Omzet Terbesar)\n" + "=" * 45 + "\n"
+        total_omzet = 0
+        jumlah = 0
+        bantu = self.dalu_urutkan_omzet(riwayat)
+        while bantu is not None:
+            struk = bantu.data
+            jumlah += 1
+            total_omzet += struk.total
+            isi += f"{jumlah}. Struk #{struk.nomor} | {struk.pelanggan} | {farel_rupiah(struk.total)}\n"
+            item = struk.item_head
+            while item is not None:
+                isi += f"     - {item.nama} x{item.jumlah}\n"
+                item = item.next
+            bantu = bantu.next
+        isi += "=" * 45 + "\n"
+        isi += f"Jumlah transaksi: {jumlah}\nTotal omzet: {farel_rupiah(total_omzet)}\n"
+        with open(nama_file, "w", encoding="utf-8") as berkas:
+            berkas.write(isi)
+        print("\n" + isi)
+        print("Laporan disimpan ke", nama_file)
+
+
